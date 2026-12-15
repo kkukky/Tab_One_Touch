@@ -38,6 +38,7 @@ jobs:
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           echo "v=$V" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/debug/app-debug.apk "Tab_One_Touch_v${V}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "Tab_One_Touch.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -51,7 +52,7 @@ jobs:
         run: |
           gh release delete latest --cleanup-tag --yes || true
           gh release delete "v${V}" --cleanup-tag --yes || true
-          gh release create "v${V}" "Tab_One_Touch_v${V}.apk" \
+          gh release create "v${V}" "Tab_One_Touch_v${V}.apk" "Tab_One_Touch.apk" \
             --title "Tab_One_Touch v${V}" \
             --notes "Debug-signed APK v${V}. Install on the tablet and allow unknown sources if asked." \
             --target "${{ github.sha }}" --latest
