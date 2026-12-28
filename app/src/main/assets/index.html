@@ -91,6 +91,19 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
 .ctime { font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vstat { position: absolute; left: 192px; top: 64px; right: 320px; font-size: 38px; font-weight: 700; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
 .vstat.ok { color: var(--accent); }
+.attend .vstat { right: 720px; }
+.mbar { position: absolute; right: 64px; top: 48px; width: 640px; display: flex; align-items: center; gap: 16px; z-index: 6; }
+.mbar .cb { flex: none; }
+.mtitle { flex: 1; min-width: 0; font-size: 30px; font-weight: 700; line-height: 1.25; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.mtitle small { display: block; font-size: 24px; font-weight: 500; opacity: 0.7; }
+.spage .mlist { max-height: 136px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.mgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; }
+.mcell { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pill.sm { height: 64px; padding: 0 28px; font-size: 28px; border-radius: 32px; }
+.pill.sm[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.mwide { grid-column: 1 / -1; }
+.mvol { display: flex; align-items: center; gap: 20px; font-size: 28px; font-weight: 700; }
+.mvol input { flex: 1; height: 40px; accent-color: var(--accent); }
 .vlist { display: flex; flex-direction: column; gap: 14px; }
 .vitem { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 80px; padding: 0 32px; border-radius: 24px; border: 3px solid var(--ghost); background: transparent; color: var(--text); font-size: 36px; font-weight: 700; text-align: left; }
 .vitem[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accentFg); font-weight: 900; }
@@ -114,7 +127,8 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
 .sbody { position: absolute; left: 192px; top: 168px; width: 1536px; height: 960px; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-content: start; padding-right: 8px; }
 .scol { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
 .scol > * { flex: none; }
-.sver { position: absolute; left: 192px; top: 1140px; font-size: 30px; font-weight: 700; opacity: 0.7; }
+.sver { position: absolute; left: 192px; bottom: 20px; font-size: 30px; font-weight: 700; opacity: 0.7; }
+.supd { position: absolute; z-index: 3; right: 192px; top: 1128px; height: 56px; height: 64px; padding: 0 36px; border-radius: 32px; border: 3px solid var(--accent); background: var(--accent); color: var(--accentFg); font-size: 30px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
 .spage .label { font-size: 26px; margin-bottom: 10px; }
 .spage .fbox { gap: 10px; padding: 20px 26px; border-radius: 20px; }
 .spage .fname { font-size: 34px; }
@@ -199,6 +213,13 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
       <button type="button" class="sw" role="switch" aria-checked="false" aria-label="화면 켜짐 유지"><span class="knob"></span></button>
     </div>
     <div class="vstat" id="vstat" role="status"></div>
+    <div class="mbar" id="mbar" hidden>
+      <button type="button" class="cb" id="m-prev" aria-label="이전 곡"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.5v14H6zM20 5.5v13L9.5 12z"/></svg></button>
+      <button type="button" class="cb" id="m-toggle" aria-label="음악 재생"><svg id="m-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"></svg></button>
+      <button type="button" class="cb" id="m-next" aria-label="다음 곡"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM4 5.5v13L14.5 12z"/></svg></button>
+      <div class="mtitle" id="mtitle"></div>
+    </div>
+    <audio id="aud" preload="auto"></audio>
     <div class="player">
       <div class="vwrap" id="vwrap">
         <video id="vid" playsinline preload="metadata"></video>
@@ -250,6 +271,9 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
     </button>
     <div class="sver" id="sver"></div>
+    <button type="button" class="supd" id="s-update" aria-label="최신 버전 다운로드 페이지 열기">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>업데이트 하러가기
+    </button>
     <div class="sbody">
       <div class="scol">
         <div>
@@ -300,6 +324,26 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
             <div class="fhelp">퇴근 버튼을 누르면 재생할 영상입니다. 기본 파일은 Go_Home.mp4입니다.</div>
             <div class="vlist" id="vlist2"></div>
             <div class="fhelp" id="vnone2" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="mwide">
+        <div class="label">출근 음악</div>
+        <div class="fbox mgrid">
+          <div class="mcell">
+            <div class="fhelp" id="mhelp"></div>
+            <div class="vlist mlist" id="mlist"></div>
+            <div class="fhelp" id="mnone" hidden></div>
+          </div>
+          <div class="mcell">
+            <div class="wrap">
+              <button type="button" class="pill sm" id="m-shuf"></button>
+              <button type="button" class="pill sm" id="m-rep"></button>
+              <button type="button" class="pill sm" id="m-auto"></button>
+              <button type="button" class="pill sm" id="m-add" hidden>음악 파일 추가</button>
+              <input type="file" id="m-file" accept="audio/*" multiple hidden>
+            </div>
+            <div class="mvol"><span>음악 소리</span><input type="range" id="m-vol" min="0" max="100" step="5" aria-label="음악 소리"></div>
           </div>
         </div>
       </div>
@@ -471,11 +515,17 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
   }
 
   /* 설정 */
+  var WEB_VERSION = "2.0";
   function renderVersion() {
     var v = "";
     if (NATIVE && NATIVE.appVersion) { try { v = NATIVE.appVersion(); } catch (e) {} }
-    $("sver").textContent = v ? "Tab_One_Touch v" + v : "Tab_One_Touch 웹 미리보기";
+    $("sver").textContent = "Tab_One_Touch v" + (v || WEB_VERSION) + (v ? "" : " (미리보기)");
   }
+  var UPDATE_URL = "https://github.com/kkukky/Tab_One_Touch/releases/latest/download/Tab_One_Touch.apk";
+  $("s-update").addEventListener("click", function () {
+    if (NATIVE && NATIVE.openUrl) { try { NATIVE.openUrl(UPDATE_URL); return; } catch (e) {} }
+    window.open(UPDATE_URL, "_blank");
+  });
   function renderSettings() {
     renderVersion();
     $("fname").textContent = connected() ? folderName : "선택된 폴더가 없습니다";
@@ -489,6 +539,7 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
     $("pick").style.opacity = fsSupported() ? "1" : "0.4";
     $("fallback").hidden = !(note);
     if (typeof renderVideos === "function") renderVideos();
+    if (typeof renderMusic === "function") renderMusic();
     if (typeof refreshImages === "function") refreshImages();
   }
   /* 일부 기기에서 창이 열려도 화면이 바로 갱신되지 않아, 다시 그리도록 살짝 깨웁니다. */
@@ -747,10 +798,135 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
       });
     });
   }
-  function openAttend(mode) { vmode = mode === "out" ? "out" : "in"; videoName = videoNames[vmode]; $("attend").hidden = false; kick(); loadVideo(); }
-  function closeAttend() { clearVideo(); vmsg(""); vstat(""); $("attend").hidden = true; }
+  function openAttend(mode) { vmode = mode === "out" ? "out" : "in"; videoName = videoNames[vmode]; $("attend").hidden = false; kick(); loadVideo(); musicOpen(); }
+  function closeAttend() { musicStop(); clearVideo(); vmsg(""); vstat(""); $("attend").hidden = true; }
   $("b-in").addEventListener("click", function () { openAttend("in"); });
   $("a-back").addEventListener("click", closeAttend);
+
+  /* 음악: 폴더의 '음악' 폴더(앱) 또는 직접 추가한 파일(미리보기)을 재생 목록으로 씁니다. */
+  var aud = $("aud");
+  var MI = { play: '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>', pause: '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>' };
+  var musicAll = [], musicFiles = {}, musicSel = [], mOrder = [], mPos = 0, mUrl = "", mPlaying = false;
+  try { musicSel = JSON.parse(load("cm-music-sel", "[]")) || []; } catch (e) { musicSel = []; }
+  var mShuf = load("cm-music-shuf", "0") === "1", mOne = load("cm-music-one", "0") === "1", mAuto = load("cm-music-auto", "1") === "1";
+  var mVol = parseInt(load("cm-music-vol", "70"), 10); if (isNaN(mVol)) mVol = 70;
+  function nativeMusic() { return !!(NATIVE && NATIVE.loadAudioList && NATIVE.prepareAudio); }
+  function saveSel() { save("cm-music-sel", JSON.stringify(musicSel)); }
+  function listMusic() {
+    if (!nativeMusic()) return Promise.resolve(Object.keys(musicFiles));
+    return new Promise(function (res) {
+      var t = setTimeout(function () { res([]); }, 8000);
+      window.__onAudioList = function (arr) { clearTimeout(t); res(arr || []); };
+      try { NATIVE.loadAudioList(); } catch (e) { clearTimeout(t); res([]); }
+    });
+  }
+  function tracks() {
+    var t = musicSel.filter(function (n) { return musicAll.indexOf(n) >= 0; });
+    if (mShuf) { for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = t[i]; t[i] = t[j]; t[j] = x; } }
+    return t;
+  }
+  function mUi(msg) {
+    var has = mOrder.length > 0;
+    $("mbar").hidden = !has;
+    $("m-ico").innerHTML = mPlaying ? MI.pause : MI.play;
+    $("m-toggle").setAttribute("aria-label", mPlaying ? "음악 일시정지" : "음악 재생");
+    var name = has ? mOrder[mPos] : "";
+    $("mtitle").textContent = "";
+    if (has) {
+      $("mtitle").appendChild(document.createTextNode(msg || name));
+      var sm = document.createElement("small"); sm.textContent = (mPos + 1) + " / " + mOrder.length; $("mtitle").appendChild(sm);
+    }
+  }
+  function mSrc(name, cb) {
+    if (nativeMusic()) {
+      var t = setTimeout(function () { cb(false, "응답이 없습니다."); }, 20000);
+      window.__onAudio = function (ok, v) { clearTimeout(t); cb(ok, v); };
+      try { NATIVE.prepareAudio(name); } catch (e) { clearTimeout(t); cb(false, String(e)); }
+    } else if (musicFiles[name]) {
+      if (mUrl) { try { URL.revokeObjectURL(mUrl); } catch (e) {} }
+      mUrl = URL.createObjectURL(musicFiles[name]); cb(true, mUrl);
+    } else cb(false, "파일을 찾을 수 없습니다.");
+  }
+  function mPlay(i) {
+    if (!mOrder.length) return;
+    mPos = (i + mOrder.length) % mOrder.length;
+    var name = mOrder[mPos], seq = ++mSeq;
+    mUi();
+    mSrc(name, function (ok, v) {
+      if (seq !== mSeq) return;
+      if (!ok) { mPlaying = false; mUi("재생 실패: " + name + " (" + v + ")"); return; }
+      aud.src = v; aud.volume = mVol / 100;
+      var p = aud.play();
+      if (p && p.catch) p.catch(function () { mPlaying = false; mUi(); });
+    });
+  }
+  var mSeq = 0;
+  aud.addEventListener("play", function () { mPlaying = true; mUi(); });
+  aud.addEventListener("pause", function () { if (!aud.ended) { mPlaying = false; mUi(); } });
+  aud.addEventListener("ended", function () { if (mOne) { aud.currentTime = 0; aud.play(); } else mPlay(mPos + 1); });
+  aud.addEventListener("error", function () { if (aud.getAttribute("src")) { mPlaying = false; mUi("재생 실패: " + mOrder[mPos]); } });
+  function musicOpen() {
+    listMusic().then(function (names) {
+      musicAll = names;
+      mOrder = tracks(); mPos = 0; mSeq++;
+      mUi();
+      if (mAuto && mOrder.length && !$("attend").hidden) mPlay(0);
+    });
+  }
+  function musicStop() {
+    mSeq++; mPlaying = false;
+    try { aud.pause(); } catch (e) {}
+    aud.removeAttribute("src"); try { aud.load(); } catch (e) {}
+    if (mUrl) { try { URL.revokeObjectURL(mUrl); } catch (e) {} mUrl = ""; }
+    mOrder = []; $("mbar").hidden = true;
+  }
+  $("m-toggle").addEventListener("click", function () {
+    if (!aud.getAttribute("src")) mPlay(mPos); else if (aud.paused) aud.play(); else aud.pause();
+  });
+  $("m-prev").addEventListener("click", function () { mPlay(mPos - 1); });
+  $("m-next").addEventListener("click", function () { mPlay(mPos + 1); });
+
+  function renderMusic() {
+    var nat = nativeMusic();
+    $("m-add").hidden = nat;
+    $("mhelp").textContent = nat
+      ? "폴더의 '음악' 폴더에 mp3 등을 넣으면 나옵니다. 곡을 누른 순서대로 번호가 붙어 그 순서로 재생됩니다."
+      : "미리보기: '음악 파일 추가'로 고른 파일만 이번 접속 동안 씁니다. 곡을 누른 순서대로 번호가 붙어 그 순서로 재생됩니다.";
+    $("m-shuf").textContent = mShuf ? "무작위" : "순서대로"; $("m-shuf").setAttribute("aria-pressed", mShuf ? "true" : "false");
+    $("m-rep").textContent = mOne ? "한 곡 반복" : "전체 반복"; $("m-rep").setAttribute("aria-pressed", mOne ? "true" : "false");
+    $("m-auto").textContent = mAuto ? "자동 재생 켜짐" : "자동 재생 꺼짐"; $("m-auto").setAttribute("aria-pressed", mAuto ? "true" : "false");
+    $("m-vol").value = mVol;
+    listMusic().then(function (names) {
+      musicAll = names.slice().sort();
+      var box = $("mlist"); box.textContent = "";
+      musicAll.forEach(function (n) {
+        var k = musicSel.indexOf(n);
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "vitem"; b.setAttribute("aria-pressed", k >= 0 ? "true" : "false");
+        var sp = document.createElement("span"); sp.textContent = n; b.appendChild(sp);
+        var ck = document.createElement("span"); ck.textContent = ""; b.appendChild(ck);
+        if (k >= 0) sp.textContent = (k + 1) + ". " + n;
+        b.addEventListener("click", function () {
+          var i = musicSel.indexOf(n);
+          if (i >= 0) musicSel.splice(i, 1); else musicSel.push(n);
+          saveSel(); renderMusic();
+        });
+        box.appendChild(b);
+      });
+      var none = "";
+      if (!musicAll.length) none = nat ? (connected() ? "폴더에 '음악' 폴더가 없거나 음악 파일이 없습니다." : "폴더를 먼저 선택하면 음악 목록이 나옵니다.") : "아직 추가한 음악이 없습니다.";
+      $("mnone").textContent = none; $("mnone").hidden = !none;
+    });
+  }
+  $("m-shuf").addEventListener("click", function () { mShuf = !mShuf; save("cm-music-shuf", mShuf ? "1" : "0"); renderMusic(); });
+  $("m-rep").addEventListener("click", function () { mOne = !mOne; save("cm-music-one", mOne ? "1" : "0"); renderMusic(); });
+  $("m-auto").addEventListener("click", function () { mAuto = !mAuto; save("cm-music-auto", mAuto ? "1" : "0"); renderMusic(); });
+  $("m-vol").addEventListener("input", function () { mVol = parseInt(this.value, 10) || 0; save("cm-music-vol", String(mVol)); aud.volume = mVol / 100; });
+  $("m-add").addEventListener("click", function () { $("m-file").click(); });
+  $("m-file").addEventListener("change", function () {
+    Array.prototype.forEach.call(this.files || [], function (f) { musicFiles[f.name] = f; if (musicSel.indexOf(f.name) < 0) musicSel.push(f.name); });
+    this.value = ""; saveSel(); renderMusic();
+  });
   vui();
 
   /* 소스 페이지: 메시지 슬라이드. 마지막으로 본 슬라이드를 기억합니다. */
