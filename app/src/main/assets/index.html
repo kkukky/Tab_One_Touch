@@ -830,15 +830,18 @@ window.__DEMO_MUSIC = {"01_아침 출근길.mp4": "AAAAIGZ0eXBpc29tAAACAGlzb21pc
   }
   function demoNames() { return nativeMusic() ? [] : Object.keys(DEMO); }
   if (load("cm-music-sel", null) === null && demoNames().length) { musicSel = demoNames().sort(); }
+  var audioWaiters = [];
   function listMusic() {
     if (!nativeMusic()) {
       var all = Object.keys(musicFiles); demoNames().forEach(function (n) { if (all.indexOf(n) < 0) all.push(n); });
       return Promise.resolve(all);
     }
     return new Promise(function (res) {
-      var t = setTimeout(function () { res([]); }, 8000);
-      window.__onAudioList = function (arr) { clearTimeout(t); res(arr || []); };
-      try { NATIVE.loadAudioList(); } catch (e) { clearTimeout(t); res([]); }
+      var t = setTimeout(function () { done([]); }, 8000);
+      function done(arr) { clearTimeout(t); var q = audioWaiters; audioWaiters = []; q.forEach(function (r) { r(arr || []); }); }
+      audioWaiters.push(res);
+      window.__onAudioList = done;
+      if (audioWaiters.length === 1) { try { NATIVE.loadAudioList(); } catch (e) { done([]); } }
     });
   }
   function tracks() {

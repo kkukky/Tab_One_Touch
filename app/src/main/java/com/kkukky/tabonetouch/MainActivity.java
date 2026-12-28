@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
         yt.setVisibility(View.GONE);
         root.addView(yt, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        initMediaSession();
         WebSettings ys = yt.getSettings();
         ys.setJavaScriptEnabled(true);
         ys.setDomStorageEnabled(true);
@@ -113,6 +114,141 @@ public class MainActivity extends Activity {
         }
     }
 
+
+
+    private static final String MUSIC_DIR = "음악";
+    private android.media.session.MediaSession msess;
+
+    private DocumentFile musicDir() {
+        DocumentFile dir = appDir();
+        if (dir == null) return null;
+        DocumentFile m = dir.findFile(MUSIC_DIR);
+        return (m != null && m.isDirectory()) ? m : null;
+    }
+
+    /** 자동차 블루투스·이어폰의 이전/다음/재생/정지 버튼을 받아 웹 화면에 전달합니다. */
+    private void initMediaSession() {
+        try {
+            msess = new android.media.session.MediaSession(this, "TabOneTouch");
+            msess.setFlags(android.media.session.MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
+                    | android.media.session.MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+            msess.setCallback(new android.media.session.MediaSession.Callback() {
+                @Override public void onPlay() { mediaKey("play"); }
+                @Override public void onPause() { mediaKey("pause"); }
+                @Override public void onSkipToNext() { mediaKey("next"); }
+                @Override public void onSkipToPrevious() { mediaKey("prev"); }
+                @Override public void onStop() { mediaKey("pause"); }
+            });
+        } catch (Exception e) {
+            msess = null;
+        }
+    }
+
+    private void mediaKey(final String action) {
+        final String js = "window.__mediaKey && window.__mediaKey(" + JSONObject.quote(action) + ")";
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                web.evaluateJavascript(js, null);
+            }
+        });
+    }
+
+    private void updateMediaSession(final boolean has, final String title, final boolean playing) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (msess == null) return;
+                try {
+                    if (!has) { msess.setActive(false); return; }
+                    msess.setMetadata(new android.media.MediaMetadata.Builder()
+                            .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, title == null ? "" : title)
+                            .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, "Tab_One_Touch")
+                            .build());
+                    long actions = android.media.session.PlaybackState.ACTION_PLAY
+                            | android.media.session.PlaybackState.ACTION_PAUSE
+                            | android.media.session.PlaybackState.ACTION_PLAY_PAUSE
+                            | android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT
+                            | android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS;
+                    msess.setPlaybackState(new android.media.session.PlaybackState.Builder()
+                            .setActions(actions)
+                            .setState(playing ? android.media.session.PlaybackState.STATE_PLAYING
+                                    : android.media.session.PlaybackState.STATE_PAUSED, 0, 1f)
+                            .build());
+                    msess.setActive(true);
+                } catch (Exception e) {
+                    // 미디어 버튼 연결에 실패해도 재생에는 영향이 없습니다.
+                }
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (msess != null) { try { msess.release(); } catch (Exception e) {} msess = null; }
+        super.onDestroy();
+    }
+
+    /** '음악' 폴더의 곡을 앱 전용 폴더로 복사해 둡니다(같은 파일이면 다시 복사하지 않음). 끝나면 자바스크립트에 알립니다. */
+    private void prepareAudioAsync(final String name) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String err = null;
+                String url = null;
+                try {
+                    DocumentFile dir = musicDir();
+                    DocumentFile f = (dir == null || name == null) ? null : dir.findFile(name);
+                    if (f == null || !f.isFile()) throw new IOException("음악 폴더에서 파일을 찾지 못했습니다.");
+                    java.io.File outDir = new java.io.File(getFilesDir(), "audio");
+                    if (!outDir.exists()) outDir.mkdirs();
+                    int dot = name.lastIndexOf('.');
+                    String ext = dot >= 0 ? name.substring(dot).replaceAll("[^A-Za-z0-9.]", "") : ".mp4";
+                    String safe = "a_" + Integer.toHexString(name.hashCode()) + ext;
+                    java.io.File out = new java.io.File(outDir, safe);
+                    String key = name + "|" + f.length() + "|" + f.lastModified();
+                    if (!(out.exists() && out.length() == f.length() && key.equals(prefs.getString("ak_" + safe, "")))) {
+                        java.io.File tmp = new java.io.File(outDir, "copy.tmp");
+                        InputStream in = getContentResolver().openInputStream(f.getUri());
+                        if (in == null) throw new IOException("파일을 열지 못했습니다.");
+                        java.io.FileOutputStream os = new java.io.FileOutputStream(tmp);
+                        byte[] buf = new byte[1 << 16];
+                        int n;
+                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                        os.close();
+                        in.close();
+                        if (out.exists()) out.delete();
+                        if (!tmp.renameTo(out)) throw new IOException("복사한 파일을 저장하지 못했습니다.");
+                        prefs.edit().putString("ak_" + safe, key).apply();
+                    }
+                    out.setLastModified(System.currentTimeMillis());
+                    // 최근 곡 4개만 남기고 오래된 복사본은 지웁니다.
+                    java.io.File[] all = outDir.listFiles();
+                    if (all != null) {
+                        java.util.Arrays.sort(all, new java.util.Comparator<java.io.File>() {
+                            @Override
+                            public int compare(java.io.File x, java.io.File y) {
+                                return Long.compare(y.lastModified(), x.lastModified());
+                            }
+                        });
+                        for (int i = 4; i < all.length; i++) all[i].delete();
+                    }
+                    url = Uri.fromFile(out).toString();
+                } catch (Exception e) {
+                    err = e.getMessage() == null ? e.toString() : e.getMessage();
+                }
+                final String js = url != null
+                        ? "window.__onAudio && window.__onAudio(true," + JSONObject.quote(url) + ")"
+                        : "window.__onAudio && window.__onAudio(false," + JSONObject.quote(err) + ")";
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        web.evaluateJavascript(js, null);
+                    }
+                });
+            }
+        }).start();
+    }
 
     /** 고른 영상을 앱 전용 폴더로 복사해 둡니다(같은 파일이면 다시 복사하지 않음). 끝나면 자바스크립트에 알립니다. */
     private void prepareVideoAsync(final String name) {
@@ -462,6 +598,60 @@ public class MainActivity extends Activity {
                     });
                 }
             }).start();
+        }
+
+        /** '음악' 폴더의 곡 목록을 백그라운드에서 읽어 자바스크립트에 알립니다. */
+        @JavascriptInterface
+        public void loadAudioList() {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    org.json.JSONArray a = new org.json.JSONArray();
+                    try {
+                        DocumentFile dir = musicDir();
+                        if (dir != null) {
+                            for (DocumentFile f : dir.listFiles()) {
+                                String n = f.getName();
+                                if (f.isFile() && n != null && n.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(mp4|m4v|m4a|mp3|aac|wav|ogg|webm|mkv|mov)$")) a.put(n);
+                            }
+                        }
+                    } catch (Exception e) {
+                        // 읽지 못하면 빈 목록
+                    }
+                    final String js = "window.__onAudioList && window.__onAudioList(" + a.toString() + ")";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            web.evaluateJavascript(js, null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void prepareAudio(String name) {
+            prepareAudioAsync(name);
+        }
+
+        /** 재생 상태를 안드로이드 미디어 세션에 알립니다(자동차 블루투스 표시·버튼용). */
+        @JavascriptInterface
+        public void mediaState(boolean has, String title, boolean playing) {
+            updateMediaSession(has, title, playing);
+        }
+
+        /** 최신 버전 다운로드 링크를 기본 브라우저로 엽니다. */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            if (url == null || !url.startsWith("https://github.com/kkukky/Tab_One_Touch/")) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Exception e) { }
+                }
+            });
         }
 
         /** 설치된 앱의 버전 이름. */
