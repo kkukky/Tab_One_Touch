@@ -100,6 +100,7 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
 .mbar { position: absolute; left: 232px; top: 1017px; width: 1000px; display: flex; align-items: center; gap: 16px; z-index: 6; }
 .mbar .cb { flex: none; width: 86px; height: 86px; border-radius: 43px; }
 .mbar .cb svg { width: 38px; height: 38px; }
+.mbar .cb:disabled { opacity: 0.35; }
 .mtitle { flex: 1; min-width: 0; margin-left: 8px; font-size: 32px; font-weight: 700; line-height: 1.25; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .mtitle small { display: block; font-size: 24px; font-weight: 500; opacity: 0.7; }
 .spage .mlist { max-height: 136px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
@@ -526,7 +527,7 @@ window.__DEMO_MUSIC = {"01_아침 출근길.mp4": "AAAAIGZ0eXBpc29tAAACAGlzb21pc
   }
 
   /* 설정 */
-  var WEB_VERSION = "2.0";
+  var WEB_VERSION = "2.1";
   function renderVersion() {
     var v = "";
     if (NATIVE && NATIVE.appVersion) { try { v = NATIVE.appVersion(); } catch (e) {} }
@@ -887,10 +888,12 @@ window.__DEMO_MUSIC = {"01_아침 출근길.mp4": "AAAAIGZ0eXBpc29tAAACAGlzb21pc
   $("m-vid").addEventListener("click", function () { setMVid(!mVid); });
   $("m-vid2").addEventListener("click", function () { setMVid(!mVid); });
   applyMVid();
+  var mActive = false, mEmptyMsg = "";
   function mUi(msg) {
     msUpdate();
     var has = mOrder.length > 0;
-    $("mbar").hidden = !has;
+    $("mbar").hidden = !mActive;
+    ["m-prev", "m-toggle", "m-next"].forEach(function (id) { $(id).disabled = !has; });
     $("m-ico").innerHTML = mPlaying ? MI.pause : MI.play;
     $("m-toggle").setAttribute("aria-label", mPlaying ? "음악 일시정지" : "음악 재생");
     var name = has ? mOrder[mPos] : "";
@@ -898,6 +901,9 @@ window.__DEMO_MUSIC = {"01_아침 출근길.mp4": "AAAAIGZ0eXBpc29tAAACAGlzb21pc
     if (has) {
       $("mtitle").appendChild(document.createTextNode(msg || mClean(name)));
       var sm = document.createElement("small"); sm.textContent = (mPos + 1) + " / " + mOrder.length; $("mtitle").appendChild(sm);
+    } else {
+      $("mtitle").appendChild(document.createTextNode(mEmptyMsg || "재생할 음악이 없습니다"));
+      var sm2 = document.createElement("small"); sm2.textContent = "설정 > 출근 음악에서 곡을 고르세요"; $("mtitle").appendChild(sm2);
     }
   }
   function mSrc(name, cb) {
@@ -933,6 +939,9 @@ window.__DEMO_MUSIC = {"01_아침 출근길.mp4": "AAAAIGZ0eXBpc29tAAACAGlzb21pc
   function musicOpen() {
     listMusic().then(function (names) {
       musicAll = names;
+      if (load("cm-music-sel", null) === null && names.length) { musicSel = names.slice().sort(); saveSel(); }
+      mEmptyMsg = names.length ? "" : (nativeMusic() ? (connected() ? "'음악' 폴더에 곡이 없습니다" : "폴더를 먼저 선택하세요") : "");
+      mActive = true;
       mOrder = tracks(); mPos = 0; mSeq++;
       mUi();
       if (mAuto && mOrder.length && !$("attend").hidden) mPlay(0);
@@ -943,7 +952,7 @@ window.__DEMO_MUSIC = {"01_아침 출근길.mp4": "AAAAIGZ0eXBpc29tAAACAGlzb21pc
     try { aud.pause(); } catch (e) {}
     aud.removeAttribute("src"); try { aud.load(); } catch (e) {}
     if (mUrl) { try { URL.revokeObjectURL(mUrl); } catch (e) {} mUrl = ""; }
-    mOrder = []; $("mbar").hidden = true; msUpdate();
+    mActive = false; mOrder = []; $("mbar").hidden = true; msUpdate();
   }
   $("m-toggle").addEventListener("click", function () {
     if (!aud.getAttribute("src")) mPlay(mPos); else if (aud.paused) aud.play(); else aud.pause();
@@ -964,6 +973,7 @@ window.__DEMO_MUSIC = {"01_아침 출근길.mp4": "AAAAIGZ0eXBpc29tAAACAGlzb21pc
     $("m-vol").value = mVol;
     listMusic().then(function (names) {
       musicAll = names.slice().sort();
+      if (load("cm-music-sel", null) === null && musicAll.length) { musicSel = musicAll.slice(); saveSel(); }
       var box = $("mlist"); box.textContent = "";
       musicAll.forEach(function (n) {
         var k = musicSel.indexOf(n);
