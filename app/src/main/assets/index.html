@@ -91,16 +91,16 @@ textarea { flex: 1; min-height: 0; box-sizing: border-box; padding: 24px 28px; b
 .ctime { font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vstat { position: absolute; left: 192px; top: 64px; right: 320px; font-size: 38px; font-weight: 700; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
 .vstat.ok { color: var(--accent); }
-.attend .vstat { right: 800px; }
 .attend .home { z-index: 7; }
 .mvwrap { position: absolute; inset: 0; z-index: 4; background: #000; display: flex; align-items: center; justify-content: center; }
 .mvwrap.off { visibility: hidden; pointer-events: none; }
 .mvwrap video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 .mvtitle { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 72px; font-weight: 900; color: var(--text); padding: 0 120px; overflow-wrap: anywhere; }
 .mbar .cb[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.mbar { position: absolute; right: 64px; top: 48px; width: 720px; display: flex; align-items: center; gap: 16px; z-index: 6; }
-.mbar .cb { flex: none; }
-.mtitle { flex: 1; min-width: 0; font-size: 30px; font-weight: 700; line-height: 1.25; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.mbar { position: absolute; left: 600px; top: 1017px; width: 960px; display: flex; align-items: center; gap: 16px; z-index: 6; }
+.mbar .cb { flex: none; width: 86px; height: 86px; border-radius: 43px; }
+.mbar .cb svg { width: 38px; height: 38px; }
+.mtitle { flex: 1; min-width: 0; margin-left: 8px; font-size: 32px; font-weight: 700; line-height: 1.25; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .mtitle small { display: block; font-size: 24px; font-weight: 500; opacity: 0.7; }
 .spage .mlist { max-height: 136px; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .mgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; }
